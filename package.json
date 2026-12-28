@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-duo-layout",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "type": "module",
   "author": "mprilepov",
   "engines": {
@@ -8,8 +8,8 @@
     "bbPluginSdk": ">=0.6.37"
   },
   "bb": {
-    "name": "Duo Layout",
-    "description": "bb на iPhone Duo во всех четырёх положениях: кнопки под большой палец у края экрана, пропорции как в новом Telegram, «назад» с числом непрочитанных. На маке вид не меняется.",
+    "name": "Duo + iPad Layout",
+    "description": "На iPhone Duo кнопки под большим пальцем, а чат раскрывается на весь экран. На iPad — вид bb как на ноутбуке, с широким списком тредов слева и перепиской справа.",
     "branding": {
       "icon": "TabletSmartphone"
     },
