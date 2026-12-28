@@ -59,6 +59,24 @@ function matchesLaptopKeyboard(width: number, height: number) {
     visible >= height / 2 + 29;
 }
 const LAPTOP = "data-duo-laptop";
+// The device's own screen (not the window, which Split View and
+// Stage Manager shrink) tells them apart: the Duo's short side is 669pt open
+// and 466pt closed, the smallest iPad's (mini) 744pt. On an iPad the Duo-only
+// modes (the column under the thumb, Laptop) stay off at any window size, and
+// app.css tunes the wide layout under IPAD. localStorage `duo-layout:device`
+// set to "ipad" or "phone" overrides the guess.
+const IPAD = "data-duo-ipad";
+const IPAD_MIN_SIDE = 744;
+function isIPad(touch: boolean) {
+  try {
+    const forced = window.localStorage.getItem("duo-layout:device");
+    if (forced === "ipad") return true;
+    if (forced === "phone") return false;
+  } catch {
+    // Storage can be blocked; fall back to the screen.
+  }
+  return touch && Math.min(window.screen.width, window.screen.height) >= IPAD_MIN_SIDE;
+}
 const FOLD_GAP_PX = 14; // half the hinge band the composer keeps clear of
 const FOOTER = "[data-thread-window] [data-scroll-footer]";
 // What goes first when the strip is short; New thread stays.
@@ -550,23 +568,39 @@ function mount({ signal }: { signal: AbortSignal }) {
     root.style.setProperty("--duo-laptop-space", `${space}px`);
   };
 
-  // Closing an inspector returns to the chat. Only Back or Threads requests the list.
+  // Restore a list hidden by the old phone behaviour once per wide iPad session.
+  // After that, respect the user's sidebar button.
+  let sidebarReady = false;
+  const restoreTabletList = () => {
+    if (!root.hasAttribute(IPAD) || !query.matches) {
+      sidebarReady = false;
+      return;
+    }
+    if (sidebarReady) return;
+    const side = document.querySelector('[data-collapsible][data-side="left"]');
+    const trigger = document.querySelector<HTMLElement>('[data-sidebar="trigger"]');
+    if (!side || !trigger) return;
+    sidebarReady = true;
+    if (side.getAttribute("data-state") === "collapsed") trigger.click();
+  };
+
+  // On Duo, closing an inspector returns to the chat.
   let panelWasOpen = false;
   const followPanel = () => {
     const open = root.hasAttribute(MARK) && panelOpen();
-    if (open && !panelWasOpen && sidebarOpen()) toggleSidebar();
+    if (open && !panelWasOpen && !root.hasAttribute(IPAD) && sidebarOpen()) toggleSidebar();
     panelWasOpen = open;
   };
 
   window.addEventListener("click", (event) => {
-    if (!query.matches || !sidebarOpen() || event.button !== 0 ||
+    if (root.hasAttribute(IPAD) || !query.matches || !sidebarOpen() || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const target = event.target;
     if (!(target instanceof Element) || target.closest('button, [aria-haspopup], input, [contenteditable="true"]')) return;
     if (!target.closest('[data-sidebar="panel"] a[data-sidebar-thread-id]')) return;
     // Let bb handle selection first, including reselecting the current thread.
     requestAnimationFrame(() => {
-      if (!signal.aborted && query.matches && sidebarOpen() && onThread()) toggleSidebar();
+      if (!signal.aborted && !root.hasAttribute(IPAD) && query.matches && sidebarOpen() && onThread()) toggleSidebar();
     });
   }, { capture: true, signal });
 
@@ -586,6 +620,7 @@ function mount({ signal }: { signal: AbortSignal }) {
 
   const refresh = (force = false) => {
     frame = 0;
+    restoreTabletList();
     singlePane();
     for (const item of items) item.refresh();
     for (const g of dock.querySelectorAll<HTMLElement>("[data-duo-dock-group]")) {
@@ -622,7 +657,11 @@ function mount({ signal }: { signal: AbortSignal }) {
   const sync = () => {
     const wide = query.matches;
     const touch = touchQuery.matches;
-    root.toggleAttribute(MARK, wide);
+    const ipad = isIPad(touch);
+    root.toggleAttribute(MARK, wide && !ipad);
+    root.toggleAttribute("data-duo-ipad-wide", wide && ipad);
+    root.toggleAttribute(IPAD, ipad && (wide || touch));
+    root.toggleAttribute("data-duo-portrait", ipad && window.innerHeight > window.innerWidth);
     const { top, right, bottom, left } = wide || touch ? insets() : { top: 0, right: 0, bottom: 0, left: 0 };
     const onLeft = right < STRIP_MIN_PX && left >= STRIP_MIN_PX;
     const narrow = !wide && touch;
@@ -636,7 +675,7 @@ function mount({ signal }: { signal: AbortSignal }) {
     }
     fullHeight = Math.max(fullHeight, window.innerHeight);
     const column =
-      narrow && !realStrip && window.innerWidth >= COLUMN_MIN_PX && fullHeight > window.innerWidth;
+      !ipad && narrow && !realStrip && window.innerWidth >= COLUMN_MIN_PX && fullHeight > window.innerWidth;
     const strip = realStrip || column;
     root.toggleAttribute(STRIP, strip);
     root.toggleAttribute(STRIP_LEFT, onLeft);
@@ -798,6 +837,9 @@ function mount({ signal }: { signal: AbortSignal }) {
     controls.remove();
     root.removeAttribute(typing);
     root.removeAttribute(LAPTOP);
+    root.removeAttribute(IPAD);
+    root.removeAttribute("data-duo-ipad-wide");
+    root.removeAttribute("data-duo-portrait");
     root.removeAttribute("data-duo-list");
     for (const el of dock.querySelectorAll(`[${SQUEEZED}]`)) el.removeAttribute(SQUEEZED);
     for (const name of ["--duo-strip", "--duo-inset-bottom", "--duo-inset-top", "--duo-laptop-space"]) root.style.removeProperty(name);

@@ -1,6 +1,6 @@
 /*
  * Wide touch screens only: app.ts sets html[data-duo-layout] while the screen
- * is touch-first and at least 48rem wide (an unfolded iPhone Duo, an iPad).
+ * is touch-first and at least 48rem wide (an unfolded iPhone Duo, excluding iPad).
  * Below 48rem bb's phone layout and the phone plugins take over.
  *
  * The unfolded Duo is regular width x regular height, the iPad size class, so
@@ -1243,4 +1243,55 @@ html[data-duo-typing] [data-thread-window] [data-scroll-footer] {
       padding: 0 !important;
     }
   }
+}
+
+/* ---------- iPad (0.6.0) ---------- */
+
+/*
+ * app.ts marks an iPad with
+ * html[data-duo-ipad] (by its screen, not the window) and keeps the Duo-only
+ * modes off there; this block only tunes the wide layout for a 13" screen.
+ * Nothing here applies on the Duo.
+ */
+html[data-duo-ipad] {
+  --ipad-top: max(env(safe-area-inset-top, 0px), var(--duo-inset-top, 0px));
+}
+
+/* Wide iPads use bb's desktop chrome, with extra space for the thread list. */
+html[data-duo-ipad-wide] [data-testid="nav-rail-sidebar-body"] > div {
+  width: 100% !important;
+}
+
+/* Give titles more room without crowding the chat in smaller iPad windows. */
+html[data-duo-ipad-wide] [data-collapsible][data-side="left"] > * {
+  --sidebar-width: clamp(352px, 30vw, 400px) !important;
+}
+
+html[data-duo-ipad-wide][data-duo-portrait] [data-collapsible][data-side="left"] > * {
+  --sidebar-width: clamp(312px, 34vw, 344px) !important;
+}
+
+/* Home: the message box at the bottom of the page, by the keyboard, as in a thread. */
+html[data-duo-ipad-wide] :has(> [data-testid="root-compose-compact-home"]) {
+  min-height: 100%;
+}
+
+/* Some iPad WebViews report the status bar only through bb's native bridge.
+ * Replace bb's env-only padding on the same panes so it never stacks. */
+html[data-duo-ipad] [data-testid="app-layout-root"] :is([data-app-content-shell], [data-sidebar="sidebar"]),
+html[data-duo-ipad] [role="dialog"][data-side="left"] [data-sidebar="sidebar"] {
+  padding-top: var(--ipad-top);
+}
+
+/* These controls float outside the padded panes. */
+html[data-duo-ipad] .fixed:has(> button[aria-label^="Toggle sidebar"]) {
+  top: var(--ipad-top);
+}
+
+html[data-duo-ipad][data-duo-bars] [data-duo-dock] > div[data-duo-dock-group="bar"] {
+  top: calc(var(--ipad-top) + 8px);
+}
+
+html[data-duo-ipad-wide] [data-thread-window] .max-w-\[760px\]:is(:has([data-message-column]), .chat-prompt-box) {
+  max-width: 920px;
 }
