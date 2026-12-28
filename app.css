@@ -511,7 +511,7 @@ html[data-duo-strip]:is([data-duo-layout], [data-duo-compact]) [data-duo-pinned]
  * The right panel is an inspector column, 340pt beside the thread; the
  * script hides the sidebar while it is open.
  */
-html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"] {
+html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"]:not([data-panel-size="100.0"]) {
   flex: 0 0 340px !important;
   overflow: hidden !important;
   transition: flex-basis var(--duo-move) var(--duo-ease) !important;
@@ -523,18 +523,18 @@ html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"][data-panel
 
 /* The first open mounts the panel; it still slides in from nothing. */
 @starting-style {
-  html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"] {
+  html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"]:not([data-panel-size="100.0"]) {
     flex-basis: 0px !important;
   }
 }
 
-/* Its content is the column's width throughout, so it never rewraps. */
-html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"] > * {
+/* Only the split inspector is fixed. bb gives the maximized panel the entire row. */
+html[data-duo-layout] [data-panel-id="thread-detail-secondary-panel"]:not([data-panel-size="100.0"]) > * {
   width: 340px !important;
   min-width: 340px !important;
 }
 
-html[data-duo-layout] [data-panel-group-id]:has(> [data-panel-id="thread-detail-secondary-panel"]) > [data-panel-id="thread-detail-timeline-panel"] {
+html[data-duo-layout] [data-panel-group-id]:has(> [data-panel-id="thread-detail-secondary-panel"]) > [data-panel-id="thread-detail-timeline-panel"]:not([data-panel-size="0.0"]) {
   flex: 1 1 0 !important;
   transition: none !important;
 }
@@ -793,7 +793,7 @@ html:not([data-duo-bars]) [data-duo-dock] > div[data-duo-dock-group="bar"] {
   display: none !important;
 }
 
-/* Back's unread badge, as on Telegram's back button. */
+/* Unread badge on Threads (Back on compact screens). */
 [data-duo-badge] {
   position: absolute;
   top: -6px;
@@ -1166,12 +1166,81 @@ html[data-duo-column][data-duo-compact] [data-duo-dock] > div {
 
 /*
  * Михаил 07.12: Duo стоя, согнут «ноутбуком». app.ts sets html[data-duo-laptop]
- * on the open-upright screen when the keyboard is up or the dock's Laptop
+ * on the upright Duo for the experimental keyboard match or when the Laptop
  * button is on, and measures --duo-laptop-space: the room under the composer
- * that lifts it to just below the fold. The timeline ends where the footer
- * starts, so the conversation keeps the top half.
+ * that lifts it to just below the fold. Messages scroll behind the sticky
+ * footer. Cover its padding too, beyond the composer's own background.
  */
 html[data-duo-laptop] [data-thread-window] [data-scroll-footer] {
+  background-color: var(--background);
   padding-bottom: var(--duo-laptop-space, 0px);
   border-top: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+}
+
+/* Duo 669×951, Russian keyboard starts at 506. Keep the existing editor
+ * and its own voice/send controls in the remaining 30pt below the fold. */
+[data-duo-controls] {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  z-index: 31;
+  width: 44px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 21px;
+  line-height: 24px;
+}
+html[data-duo-laptop] [data-scroll-footer]:has(> [data-duo-controls]) > .bg-background > .mx-auto {
+  padding-left: 48px !important;
+}
+html[data-duo-typing]:not([data-duo-list]) {
+  --duo-content-room: 100vw;
+  & [data-duo-dock], & header:has(> [data-testid="app-page-header-content-row"]) {
+    display: none !important;
+  }
+}
+html[data-duo-typing] [data-thread-window] [data-scroll-footer] {
+  & > .bg-background > .mx-auto { padding: 0 6px 0 48px !important; }
+  & .space-y-2 > :has([aria-label="Thread context before sending"]),
+  & [data-follow-up-composer-footer],
+  & div[data-promptbox-expanded-only],
+  & [data-plugin-composer-action] { display: none !important; }
+
+  & form:has([data-promptbox-action-row]) {
+    min-height: 0 !important;
+    border-radius: 14px;
+    & [data-promptbox-main] {
+      display: flex;
+      align-items: center;
+      height: 26px;
+      & [data-promptbox-input-region] { flex: 1; min-width: 0; }
+    }
+    & [data-promptbox-editor-scroll] {
+      height: 26px !important;
+      min-height: 0 !important;
+      max-height: 26px !important;
+      overflow-y: auto !important;
+      padding: 0 8px !important;
+    }
+    & [data-promptbox-editor-content] { height: auto; min-height: 0; }
+    & .ProseMirror {
+      font-size: 16px;
+      line-height: 24px !important;
+      padding: 0 !important;
+    }
+    & .ProseMirror p.is-editor-empty:first-child::before { content: "Сообщение…" !important; }
+    & [data-promptbox-action-row], & [data-promptbox-standard-actions] {
+      padding: 0 !important;
+      flex-wrap: nowrap;
+      gap: 0;
+    }
+    & [data-promptbox-action-row] button {
+      width: 44px !important;
+      height: 26px !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+    }
+  }
 }
