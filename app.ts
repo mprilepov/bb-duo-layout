@@ -25,6 +25,7 @@
 // Each step taps bb's own button and plays the app's selection haptic.
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import "./app.css";
+import { keepKeyboard } from "./keyboard";
 
 const WIDE_TOUCH = "(min-width: 48rem) and (pointer: coarse)";
 const MARK = "data-duo-layout";
@@ -313,6 +314,7 @@ function reportedFold(): [number, number] | null {
 }
 
 function mount({ signal }: { signal: AbortSignal }) {
+  keepKeyboard(signal);
   const root = document.documentElement;
   const query = window.matchMedia(WIDE_TOUCH);
 
